@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mimo Clipboard Extension</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4a1d6e 0%, #2d1f47 50%, #1a1230 100%);
+            min-height: 100vh;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        h1::before {
+            content: '📋';
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 10px;
+        }
+
+        .search-bar {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .search-bar input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: #9333ea;
+        }
+
+        .search-bar input::placeholder {
+            color: #aaa;
+        }
+
+        .btn-clear {
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-clear:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .add-item {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .add-item textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+            margin-bottom: 15px;
+        }
+
+        .add-item textarea:focus {
+            outline: none;
+            border-color: #9333ea;
+        }
+
+        .add-item-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-add {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #9333ea, #7c3aed);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(147, 51, 234, 0.4);
+        }
+
+        .btn-paste {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 25px;
+            border-radius: 12px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #c084fc;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.6);
+            text-transform: uppercase;
+        }
+
+        .clipboard-list {
+            list-style: none;
+        }
+
+        .clipboard-item {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .clipboard-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .clipboard-item.pinned {
+            border-left: 4px solid #9333ea;
+            background: linear-gradient(135deg, rgba(147, 51, 234, 0.1), rgba(255, 255, 255, 0.95));
+        }
+
+        .clipboard-item.pinned::before {
+            content: '📌';
+            position: absolute;
+            top: -5px;
+            right: 10px;
+            font-size: 1.2rem;
+        }
+
+        .clip-content {
+            color: #333;
+            font-size: 1rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin-bottom: 15px;
+            max-height: 150px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .clip-content.expanded {
+            max-height: none;
+        }
+
+        .clip-content::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: linear-gradient(transparent, white);
+            pointer-events: none;
+        }
+
+        .clip-content.expanded::after {
+            display: none;
+        }
+
+        .clip-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #888;
+            font-size: 0.85rem;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .clip-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .clip-tag {
+            padding: 4px 12px;
+            background: rgba(147, 51, 234, 0.1);
+            color: #9333ea;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .clip-tag:hover {
+            background: rgba(147, 51, 234, 0.2);
+        }
+
+        .clip-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .clip-action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 8px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .clip-action-btn:hover {
+            background: #f0f0f0;
+        }
+
+        .clip-action-btn.copied {
+            background: #d1fae5;
+            color: #22c55e;
+        }
+
+        .clip-type {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .type-text {
+            background: #e0e7ff;
+            color: #4f46e5;
+        }
+
+        .type-code {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .type-link {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .type-email {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            background: #22c55e;
+        }
+
+        @media (max-width: 600px) {
+            .search-bar {
+                flex-direction: column;
+            }
+            
+            .clip-meta {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Clipboard Manager</h1>
+            <p class="subtitle">Your clipboard history, organized and searchable</p>
+        </header>
+
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Search clipboard history..." oninput="searchItems()">
+            <button class="btn-clear" onclick="clearAll()">Clear All</button>
+        </div>
+
+        <div class="add-item">
+            <textarea id="newItemInput" placeholder="Paste or type content to save..."></textarea>
+            <div class="add-item-actions">
+                <button class="btn-add" onclick="addItem()">💾 Save Item</button>
+                <button class="btn-paste" onclick="pasteFromClipboard()">📋 Paste from Clipboard</button>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalItems">0</div>
+                <div class="stat-label">Total Items</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="pinnedItems">0</div>
+                <div class="stat-label">Pinned</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalChars">0</div>
+                <div class="stat-label">Characters</div>
+            </div>
+        </div>
+
+        <ul class="clipboard-list" id="clipboardList">
+            <!-- Items will be rendered here -->
+        </ul>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let clipboardItems = [];
+        let currentSearch = '';
+
+        function init() {
+            loadData();
+            renderItems();
+            updateStats();
+            
+            // Auto-detect paste
+            document.getElementById('newItemInput').addEventListener('paste', (e) => {
+                setTimeout(() => {
+                    const content = e.target.value.trim();
+                    if (content) {
+                        // Auto-detect type
+                        const type = detectType(content);
+                        if (type !== 'text') {
+                            showToast(`Detected: ${type}`);
+                        }
+                    }
+                }, 100);
+            });
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('mimoClipboard');
+            if (saved) clipboardItems = JSON.parse(saved);
+        }
+
+        function saveData() {
+            localStorage.setItem('mimoClipboard', JSON.stringify(clipboardItems));
+        }
+
+        function detectType(text) {
+            // URL pattern
+            if (/^(https?:\/\/|www\.)/i.test(text.trim())) return 'link';
+            
+            // Email pattern
+            if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim())) return 'email';
+            
+            // Code patterns
+            if (/[{};]|function |const |let |var |=>|import |class /.test(text)) return 'code';
+            
+            return 'text';
+        }
+
+        function addItem() {
+            const content = document.getElementById('newItemInput').value.trim();
+            if (!content) {
+                showToast('Please enter some content');
+                return;
+            }
+
+            const type = detectType(content);
+            
+            clipboardItems.unshift({
+                id: Date.now().toString(),
+                content,
+                type,
+                pinned: false,
+                tags: [],
+                createdAt: Date.now()
+            });
+
+            document.getElementById('newItemInput').value = '';
+            saveData();
+            renderItems();
+            updateStats();
+            showToast('Item saved!', 'success');
+        }
+
+        async function pasteFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    document.getElementById('newItemInput').value = text;
+                    showToast('Pasted from clipboard!');
+                }
+            } catch (err) {
+                showToast('Unable to access clipboard. Please paste manually.');
+            }
+        }
+
+        async function copyItem(id) {
+            const item = clipboardItems.find(i => i.id === id);
+            if (item) {
+                try {
+                    await navigator.clipboard.writeText(item.content);
+                    showToast('Copied to clipboard!', 'success');
+                    
+                    // Visual feedback
+                    const btn = document.querySelector(`[data-action="copy-${id}"]`);
+                    if (btn) {
+                        btn.classList.add('copied');
+                        btn.textContent = '✓';
+                        setTimeout(() => {
+                            btn.classList.remove('copied');
+                            btn.textContent = '📋';
+                        }, 1500);
+                    }
+                } catch (err) {
+                    showToast('Failed to copy');
+                }
+            }
+        }
+
+        function togglePin(id) {
+            const item = clipboardItems.find(i => i.id === id);
+            if (item) {
+                item.pinned = !item.pinned;
+                saveData();
+                renderItems();
+                updateStats();
+            }
+        }
+
+        function deleteItem(id) {
+            clipboardItems = clipboardItems.filter(i => i.id !== id);
+            saveData();
+            renderItems();
+            updateStats();
+            showToast('Item deleted');
+        }
+
+        function clearAll() {
+            if (confirm('Delete all unpinned items?')) {
+                clipboardItems = clipboardItems.filter(i => i.pinned);
+                saveData();
+                renderItems();
+                updateStats();
+                showToast('History cleared');
+            }
+        }
+
+        function searchItems() {
+            currentSearch = document.getElementById('searchInput').value.toLowerCase();
+            renderItems();
+        }
+
+        function toggleExpand(id) {
+            const content = document.querySelector(`[data-content="${id}"]`);
+            if (content) {
+                content.classList.toggle('expanded');
+            }
+        }
+
+        function renderItems() {
+            const list = document.getElementById('clipboardList');
+            
+            let filtered = clipboardItems;
+            
+            if (currentSearch) {
+                filtered = filtered.filter(item => 
+                    item.content.toLowerCase().includes(currentSearch) ||
+                    item.type.toLowerCase().includes(currentSearch)
+                );
+            }
+
+            // Sort: pinned first, then by date
+            filtered.sort((a, b) => {
+                if (a.pinned && !b.pinned) return -1;
+                if (!a.pinned && b.pinned) return 1;
+                return b.createdAt - a.createdAt;
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <h3>No clipboard items</h3>
+                        <p>Save items to build your history</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = filtered.map(item => `
+                <li class="clipboard-item ${item.pinned ? 'pinned' : ''}">
+                    <span class="clip-type type-${item.type}">${item.type}</span>
+                    <div class="clip-content" data-content="${item.id}" onclick="toggleExpand('${item.id}')">${escapeHtml(item.content)}</div>
+                    <div class="clip-meta">
+                        <div class="clip-tags">
+                            <span class="clip-tag">${formatDate(item.createdAt)}</span>
+                            <span class="clip-tag">${item.content.length} chars</span>
+                            ${item.content.split(/\s+/).length > 1 ? `<span class="clip-tag">${item.content.split(/\s+/).length} words</span>` : ''}
+                        </div>
+                        <div class="clip-actions">
+                            <button class="clip-action-btn" data-action="copy-${item.id}" onclick="copyItem('${item.id}')" title="Copy">📋</button>
+                            <button class="clip-action-btn" onclick="togglePin('${item.id}')" title="${item.pinned ? 'Unpin' : 'Pin'}">${item.pinned ? '📌' : '📍'}</button>
+                            <button class="clip-action-btn" onclick="deleteItem('${item.id}')" title="Delete">🗑️</button>
+                        </div>
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        function updateStats() {
+            const total = clipboardItems.length;
+            const pinned = clipboardItems.filter(i => i.pinned).length;
+            const chars = clipboardItems.reduce((sum, i) => sum + i.content.length, 0);
+
+            document.getElementById('totalItems').textContent = total;
+            document.getElementById('pinnedItems').textContent = pinned;
+            document.getElementById('totalChars').textContent = chars > 999 ? `${(chars / 1000).toFixed(1)}k` : chars;
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) return 'Just now';
+            if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+            if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+            if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
+            
+            return date.toLocaleDateString();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type = '') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'k') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+        });
+
+        init();
+    </script>
+</body>
+</html>
